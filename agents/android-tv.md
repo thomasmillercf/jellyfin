@@ -34,3 +34,5 @@ Paths are under `androidtv/app/src/main/java/org/jellyfin/androidtv/`. Checked o
 | Settings opened from the picker | `ui/settings/screen/authentication/` |
 
 `integration/LeanbackChannelWorker.kt` also publishes the signed-in user's titles to the Shield home screen, so adult titles and artwork can show there with the app closed.
+
+The manifest sets `allowBackup="true"`, so anything secret a lock stores needs excluding from Android backups.
