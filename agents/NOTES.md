@@ -1,0 +1,30 @@
+# Shared notes
+
+Things that cost an agent time, so the next one doesn't pay again. One bullet each, newest last in its section. Delete a note once it stops being true.
+
+## Building
+
+- .NET 10 lives in `~/.dotnet10`, apart from the `~/.dotnet` other projects use. Distro packages can be too old for the repo's analyzers.
+- The web client needs Node 24 or newer (`~/.local/node24`). With an older Node, `npm ci` fails and leaves no `dist`.
+- First app build takes about 3 minutes, the server about 1.
+- Baseline on 16 Dec 2026: every server test passes, and so do the app's unit tests, detekt and lint.
+
+## Running
+
+- `server start` waits for the API. The web page answers 503 for a few more seconds.
+- Users created through the API are hidden, so the TV's picker shows "We couldn't find any accounts" until `IsHidden` is false. `seed-server` sets it.
+- A library added through the API needs a separate `/Library/Refresh` before films appear.
+- Calls need `Authorization: MediaBrowser Token="…"`.
+- The emulator doesn't discover the server on its own. Type the address.
+- The debug app has its own id (`org.jellyfin.androidtv.debug`), so it installs beside the store version without touching it.
+
+## Going upstream
+
+- Two PIN pull requests were closed: [#5352](https://github.com/jellyfin/jellyfin-androidtv/pull/5352) for being AI-written, and [#5518](https://github.com/jellyfin/jellyfin-androidtv/pull/5518). On the second, a maintainer said there were no plans for it in the app and that PINs would have to be configurable on the server.
+- The request itself is still open: [#3509](https://github.com/jellyfin/jellyfin-androidtv/issues/3509).
+- [Jellyfin's AI policy](https://jellyfin.org/docs/general/contributing/llm-policies/) bans AI-written pull request text and comments, and wants small commits that the author can explain. Agents don't post upstream. The owner does, in their own words.
+
+## Decisions
+
+- 16 Dec 2026: no Claude cloud sessions. Hex Power runs things, Alienware does the rest.
+- 16 Dec 2026: prefer keeping the PIN on the TV, with no server change. Username and password stay as the full sign-in.

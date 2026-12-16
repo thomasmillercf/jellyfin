@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+set -euo pipefail
+source "$(dirname "$(readlink -f "$0")")/env.sh"
+root=$JELLYFIN_HOME
+url=http://localhost:8096
+secret=$root/data/admin.env
+auth='MediaBrowser Client="seed", Device="seed", DeviceId="seed", Version="1"'
+
+if [[ ! -f $secret ]]; then
+  (umask 077; printf 'ADMIN_USER=admin\nADMIN_PASSWORD=%s\n' "$(openssl rand -hex 16)" > "$secret")
+fi
+source "$secret"
+
+call() {
+  local method=$1 path=$2 body=${3:-}
+  curl -fsS -X "$method" "$url$path" -H "Authorization: $auth" -H 'Content-Type: application/json' ${body:+-d "$body"}
+}
+
+call GET /Startup/User > /dev/null
+call POST /Startup/Configuration '{"UICulture":"en-GB","MetadataCountryCode":"GB","PreferredMetadataLanguage":"en"}'
+call POST /Startup/User "{\"Name\":\"$ADMIN_USER\",\"Password\":\"$ADMIN_PASSWORD\"}"
+call POST /Startup/Complete
+
+token=$(call POST /Users/AuthenticateByName "{\"Username\":\"$ADMIN_USER\",\"Pw\":\"$ADMIN_PASSWORD\"}" | jq -r .AccessToken)
+auth="$auth, Token=\"$token\""
+
+call POST "/Library/VirtualFolders?name=Movies&collectionType=movies&refreshLibrary=true" \
+  "{\"LibraryOptions\":{\"PathInfos\":[{\"Path\":\"$root/media/movies\"}]}}"
+
+add_user() {
+  local user id
+  user=$(call POST /Users/New "$1")
+  id=$(jq -r .Id <<< "$user")
+  call POST "/Users/$id/Policy" "$(jq -c ".Policy + $2" <<< "$user")"
+}
+add_user '{"Name":"Adults","Password":"1234"}' '{IsHidden: false}'
+add_user '{"Name":"Kids"}' '{IsHidden: false, MaxParentalRating: 7}'
+
+call POST /Library/Refresh
+
+echo "seeded: Adults (password 1234), Kids (no password, age 7), admin login in $secret"

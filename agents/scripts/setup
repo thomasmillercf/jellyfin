@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+set -euo pipefail
+source "$(dirname "$(readlink -f "$0")")/env.sh"
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+
+clone() { [[ -d $JELLYFIN_HOME/$1 ]] || git clone -q "${@:3}" "https://github.com/$2.git" "$JELLYFIN_HOME/$1"; }
+
+mkdir -p "$JELLYFIN_HOME"
+clone server thomasmillercf/jellyfin
+clone androidtv jellyfin/jellyfin-androidtv -b release-0.20.z
+clone web jellyfin/jellyfin-web
+git -C "$JELLYFIN_HOME/server" remote get-url upstream &> /dev/null ||
+  git -C "$JELLYFIN_HOME/server" remote add upstream https://github.com/jellyfin/jellyfin.git
+for repo in server androidtv; do
+  git -C "$JELLYFIN_HOME/$repo" config user.name thomasmillercf
+  git -C "$JELLYFIN_HOME/$repo" config user.email 112876429+thomasmillercf@users.noreply.github.com
+done
+ln -sfn server/CLAUDE.md "$JELLYFIN_HOME/CLAUDE.md"
+
+if [[ ! -x $DOTNET_ROOT/dotnet ]]; then
+  curl -fsSL https://dot.net/v1/dotnet-install.sh -o "$tmp/dotnet-install.sh"
+  bash "$tmp/dotnet-install.sh" --channel 10.0 --install-dir "$DOTNET_ROOT" --no-path
+fi
+
+if [[ ! -x $HOME/.local/node24/bin/node ]]; then
+  file=$(curl -fsSL https://nodejs.org/dist/latest-v24.x/SHASUMS256.txt | tee "$tmp/sums" | grep -o 'node-.*-linux-x64.tar.xz')
+  curl -fsSL "https://nodejs.org/dist/latest-v24.x/$file" -o "$tmp/$file"
+  (cd "$tmp" && grep " $file\$" sums | sha256sum -c --quiet)
+  mkdir -p "$HOME/.local/node24"
+  tar xf "$tmp/$file" -C "$HOME/.local/node24" --strip-components=1
+fi
+
+if ! java -version 2>&1 | grep -q '"21\.'; then
+  mkdir -p "$HOME/.local/jdk21"
+  curl -fsSL https://api.adoptium.net/v3/binary/latest/21/ga/linux/x64/jdk/hotspot/normal/eclipse |
+    tar xz -C "$HOME/.local/jdk21" --strip-components=1
+  export JAVA_HOME=$HOME/.local/jdk21 PATH=$HOME/.local/jdk21/bin:$PATH
+fi
+
+sdkmanager=$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager
+if [[ ! -x $sdkmanager ]]; then
+  file=$(curl -fsSL https://dl.google.com/android/repository/repository2-3.xml |
+    grep -o 'commandlinetools-linux-[0-9]*_latest.zip' | sort -V | tail -1)
+  curl -fsSL "https://dl.google.com/android/repository/$file" -o "$tmp/tools.zip"
+  unzip -q "$tmp/tools.zip" -d "$tmp"
+  mkdir -p "$ANDROID_HOME/cmdline-tools"
+  mv "$tmp/cmdline-tools" "$ANDROID_HOME/cmdline-tools/latest"
+fi
+(yes || true) | "$sdkmanager" --licenses > /dev/null
+packages=(platform-tools "platforms;android-37.1" "build-tools;37.0.0")
+[[ ${1:-} == --tv ]] && packages+=(emulator "system-images;android-36;android-tv;x86_64")
+"$sdkmanager" "${packages[@]}" > /dev/null
+
+echo "ready: $JELLYFIN_HOME"
