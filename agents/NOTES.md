@@ -8,6 +8,7 @@ Things that cost an agent time, so the next one doesn't pay again. One bullet ea
 - The web client needs Node 24 or newer (`~/.local/node24`). With an older Node, `npm ci` fails and leaves no `dist`.
 - First app build takes about 3 minutes, the server about 1.
 - Baseline on 16 Dec 2026: every server test passes, and so do the app's unit tests, detekt and lint.
+- On the Alienware, two `ParseNetworkTests` cases fail on unchanged `master` because `localhost` resolves only to `::1` there. Not a regression.
 
 ## Running
 
@@ -29,9 +30,14 @@ Things that cost an agent time, so the next one doesn't pay again. One bullet ea
 - The same maintainer closes large AI-written pull requests, but has merged small ones that say plainly how AI was used and were tested by the author.
 - What reviewers ask for: new strings only in `values/strings.xml`, with no `lbl_` or `pref_` prefix; a `focusKey` on every settings item; `Duration` rather than milliseconds; Compose for new screens; constructor injection; one subject per pull request; few comments.
 - The fork's `profile-lock` branch is the version for upstream. `fix-screensaver-timer` holds a separate bug fix: the in-app screensaver doesn't start after switching user.
+- In fork pull requests and commits, never write `jellyfin/<repo>#123` or a link to an upstream issue or pull request. GitHub adds "mentioned this" to the upstream page, and editing it out afterwards does not remove it. Name them in plain words instead. This happened once, on 16 Dec 2026 (server fork PR 2).
+- `gh pr edit` fails on these repos with a Projects (classic) error. Use `gh api -X PATCH repos/<owner>/<repo>/pulls/<n> -F body=@file`.
+- Since 11 Dec 2026, upstream `RequestHelpers.AssertCanUpdateUser` lets only administrators update a user, so on `master` a non-admin can't change their own password through the API.
 
 ## Decisions
 
 - 16 Dec 2026: no Claude cloud sessions. Hex Power runs things, Alienware does the rest.
 - 16 Dec 2026: prefer keeping the PIN on the TV, with no server change. Username and password stay as the full sign-in.
 - 16 Dec 2026: the app is forked and the lock is built in [jellyfin-androidtv#1](https://github.com/thomasmillercf/jellyfin-androidtv/pull/1). Kids open their profile with no code. The idle time is a setting, 5 minutes by default.
+- 16 Dec 2026: a server-side PIN is built as a second option, to show upstream beside the TV-only one: [jellyfin#2](https://github.com/thomasmillercf/jellyfin/pull/2) (server) and [jellyfin-androidtv#2](https://github.com/thomasmillercf/jellyfin-androidtv/pull/2) (app, stacked on the lock). The owner prefers the TV-only PIN but wants whichever upstream will merge.
+
