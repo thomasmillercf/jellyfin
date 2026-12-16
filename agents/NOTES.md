@@ -26,6 +26,9 @@ Things that cost an agent time, so the next one doesn't pay again. One bullet ea
 - Two PIN pull requests were closed: [#5352](https://github.com/jellyfin/jellyfin-androidtv/pull/5352) for being AI-written, and [#5518](https://github.com/jellyfin/jellyfin-androidtv/pull/5518). On the second, a maintainer said there were no plans for it in the app and that PINs would have to be configurable on the server.
 - The request itself is still open: [#3509](https://github.com/jellyfin/jellyfin-androidtv/issues/3509).
 - [Jellyfin's AI policy](https://jellyfin.org/docs/general/contributing/llm-policies/) bans AI-written pull request text and comments, and wants small commits that the author can explain. Agents don't post upstream. The owner does, in their own words.
+- The same maintainer closes large AI-written pull requests, but has merged small ones that say plainly how AI was used and were tested by the author.
+- What reviewers ask for: new strings only in `values/strings.xml`, with no `lbl_` or `pref_` prefix; a `focusKey` on every settings item; `Duration` rather than milliseconds; Compose for new screens; constructor injection; one subject per pull request; few comments.
+- The fork's `profile-lock` branch is the version for upstream. `fix-screensaver-timer` holds a separate bug fix: the in-app screensaver doesn't start after switching user.
 
 ## Decisions
 
