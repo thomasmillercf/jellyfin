@@ -16,6 +16,9 @@ Things that cost an agent time, so the next one doesn't pay again. One bullet ea
 - A library added through the API needs a separate `/Library/Refresh` before films appear.
 - Calls need `Authorization: MediaBrowser Token="…"`.
 - The emulator doesn't discover the server on its own. Type the address.
+- `tv key 5` sends key code 5, which is Call. For digits use `tv key KEYCODE_5`.
+- To see the app's screensaver, pick it with `adb shell settings put secure screensaver_components <app id>/org.jellyfin.androidtv.integration.dream.LibraryDreamService`, set `stay_on_while_plugged_in` (global) to 0 and `screen_off_timeout` (system) to 10000, then wait. It skips films rated above 13 by default.
+- `InteractionTrackerViewModel` is one shared instance, but its `viewModelScope` ends with the first activity. Anything started in that scope stops working after a profile switch.
 - The debug app has its own id (`org.jellyfin.androidtv.debug`), so it installs beside the store version without touching it.
 
 ## Going upstream
@@ -28,3 +31,4 @@ Things that cost an agent time, so the next one doesn't pay again. One bullet ea
 
 - 16 Dec 2026: no Claude cloud sessions. Hex Power runs things, Alienware does the rest.
 - 16 Dec 2026: prefer keeping the PIN on the TV, with no server change. Username and password stay as the full sign-in.
+- 16 Dec 2026: the app is forked and the lock is built in [jellyfin-androidtv#1](https://github.com/thomasmillercf/jellyfin-androidtv/pull/1). Kids open their profile with no code. The idle time is a setting, 5 minutes by default.

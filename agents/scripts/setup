@@ -8,10 +8,12 @@ clone() { [[ -d $JELLYFIN_HOME/$1 ]] || git clone -q "${@:3}" "https://github.co
 
 mkdir -p "$JELLYFIN_HOME"
 clone server thomasmillercf/jellyfin
-clone androidtv jellyfin/jellyfin-androidtv -b release-0.20.z
+clone androidtv thomasmillercf/jellyfin-androidtv -b release-0.20.z
 clone web jellyfin/jellyfin-web
-git -C "$JELLYFIN_HOME/server" remote get-url upstream &> /dev/null ||
-  git -C "$JELLYFIN_HOME/server" remote add upstream https://github.com/jellyfin/jellyfin.git
+for repo in server:jellyfin androidtv:jellyfin-androidtv; do
+  git -C "$JELLYFIN_HOME/${repo%:*}" remote get-url upstream &> /dev/null ||
+    git -C "$JELLYFIN_HOME/${repo%:*}" remote add upstream "https://github.com/jellyfin/${repo#*:}.git"
+done
 for repo in server androidtv; do
   git -C "$JELLYFIN_HOME/$repo" config user.name thomasmillercf
   git -C "$JELLYFIN_HOME/$repo" config user.email 112876429+thomasmillercf@users.noreply.github.com

@@ -33,7 +33,7 @@ A TV change is done when you have driven it on the emulator with remote keys and
 
 ## Working alongside other agents
 
-1. **Look before you start.** Open draft pull requests are the list of claimed work: `gh pr list -R thomasmillercf/jellyfin`, and the same for the app fork.
+1. **Look before you start.** Open draft pull requests are the list of claimed work: `gh pr list -R thomasmillercf/jellyfin` and `gh pr list -R thomasmillercf/jellyfin-androidtv`.
 2. **One task, one branch, one worktree**: `git worktree add -b feat/<topic> ~/dev/jellyfin/wt/<topic> <base branch>`. The main clones stay on their base branch.
 3. **Claim it** by pushing early and opening a draft pull request. Its description is the handoff: what works, what's left, how it was checked.
 4. **Write down what you learned** in `agents/NOTES.md`, in the same pull request. Both machines get it through git. Claude's own memory is separate on each machine, so anything another agent needs goes here.

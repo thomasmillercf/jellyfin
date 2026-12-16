@@ -15,7 +15,7 @@ Paths are under `androidtv/app/src/main/java/org/jellyfin/androidtv/`. Checked o
 | Idle timer, drives the in-app screensaver | `ui/InteractionTrackerViewModel.kt` |
 | Per-user settings screen | `ui/settings/screen/authentication/SettingsAuthenticationServerUserScreen.kt` |
 
-## How it behaves today
+## How it behaves without the profile lock
 
 - After one password sign-in the token is saved. Picking that profile again never asks for anything.
 - Auto sign-in defaults to the last user, so a restart goes straight back into Adults. Seen on the emulator.
