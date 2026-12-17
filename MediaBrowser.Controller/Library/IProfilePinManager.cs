@@ -1,3 +1,4 @@
+using System;
 using System.Threading.Tasks;
 using Jellyfin.Database.Implementations.Entities;
 
@@ -41,4 +42,10 @@ public interface IProfilePinManager
     /// <param name="pin">The PIN that was entered.</param>
     /// <returns>The outcome.</returns>
     ProfilePinResult VerifyPin(User user, string pin);
+
+    /// <summary>
+    /// Forgets the user's wrong PINs and ends any lockout, for example after they sign in with their password.
+    /// </summary>
+    /// <param name="userId">The user id.</param>
+    void ClearFailedAttempts(Guid userId);
 }

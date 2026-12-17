@@ -131,6 +131,10 @@ public class ProfilePinManager : IProfilePinManager
         }
     }
 
+    /// <inheritdoc />
+    public void ClearFailedAttempts(Guid userId)
+        => _attempts.TryRemove(userId, out _);
+
     private static string? GetStoredHash(User user)
     {
         var value = user.Preferences.FirstOrDefault(p => p.Kind == PreferenceKind.ProfilePin)?.Value;

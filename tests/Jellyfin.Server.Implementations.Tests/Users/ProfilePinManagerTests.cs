@@ -140,6 +140,18 @@ public class ProfilePinManagerTests
         Assert.Equal(ProfilePinResult.Success, _subject.VerifyPin(user, "1357"));
     }
 
+    [Fact]
+    public async Task ClearFailedAttempts_EndsLockout()
+    {
+        var user = NewUser();
+        await _subject.SetPinAsync(user, "2468");
+        FailUntilLockedOut(user);
+
+        _subject.ClearFailedAttempts(user.Id);
+
+        Assert.Equal(ProfilePinResult.Success, _subject.VerifyPin(user, "2468"));
+    }
+
     private static User NewUser() => new("kid", "default", "default");
 
     private void FailUntilLockedOut(User user)

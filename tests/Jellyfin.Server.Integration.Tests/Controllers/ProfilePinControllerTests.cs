@@ -39,7 +39,7 @@ namespace Jellyfin.Server.Integration.Tests.Controllers
             }
 
             var kid = _factory.CreateClient();
-            kid.DefaultRequestHeaders.AddAuthHeader(await SignInAsync(kid, KidName, KidPassword));
+            kid.DefaultRequestHeaders.AddAuthHeader(await SignInAsync(kid, KidName, KidPassword, "42"));
             var kidDto = await AuthHelper.GetUserDtoAsync(kid);
 
             Assert.False(await HasPinAsync(kid, null));
@@ -69,6 +69,10 @@ namespace Jellyfin.Server.Integration.Tests.Controllers
 
             await AssertStatus(HttpStatusCode.TooManyRequests, Verify(kid, "0000"));
             await AssertStatus(HttpStatusCode.TooManyRequests, Verify(kid, "2468"));
+
+            // Signing in with the password, here on another device, ends the lockout.
+            await SignInAsync(_factory.CreateClient(), KidName, KidPassword, "43");
+            await AssertStatus(HttpStatusCode.NoContent, Verify(kid, "2468"));
 
             // An administrator can remove another user's PIN without that user's password.
             await AssertStatus(HttpStatusCode.NoContent, admin.PostAsJsonAsync($"Users/Pin?userId={kidDto.Id}", new UpdateUserPin(), _jsonOptions, ct));
@@ -100,10 +104,10 @@ namespace Jellyfin.Server.Integration.Tests.Controllers
             return status.HasPin;
         }
 
-        private async Task<string> SignInAsync(HttpClient client, string name, string password)
+        private async Task<string> SignInAsync(HttpClient client, string name, string password, string deviceId)
         {
             using var request = new HttpRequestMessage(HttpMethod.Post, "Users/AuthenticateByName");
-            request.Headers.TryAddWithoutValidation(AuthHelper.AuthHeaderName, AuthHelper.DummyAuthHeader.Replace("69420", "42", StringComparison.Ordinal));
+            request.Headers.TryAddWithoutValidation(AuthHelper.AuthHeaderName, AuthHelper.DummyAuthHeader.Replace("69420", deviceId, StringComparison.Ordinal));
             request.Content = JsonContent.Create(new AuthenticateUserByName { Username = name, Pw = password }, options: _jsonOptions);
             using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
             response.EnsureSuccessStatusCode();
