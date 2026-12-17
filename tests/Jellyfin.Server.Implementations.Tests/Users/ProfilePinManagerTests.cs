@@ -152,6 +152,15 @@ public class ProfilePinManagerTests
         Assert.Equal(ProfilePinResult.Success, _subject.VerifyPin(user, "2468"));
     }
 
+    [Fact]
+    public void CanHavePin_NeedsPasswordWithDefaultProvider()
+    {
+        var provider = typeof(DefaultAuthenticationProvider).FullName!;
+        Assert.False(_subject.CanHavePin(new User("kid", provider, "default")));
+        Assert.True(_subject.CanHavePin(new User("adult", provider, "default") { Password = "$PBKDF2-SHA512$iterations=1$00$00" }));
+        Assert.True(_subject.CanHavePin(new User("ldap", "LDAP-Auth", "default")));
+    }
+
     private static User NewUser() => new("kid", "default", "default");
 
     private void FailUntilLockedOut(User user)

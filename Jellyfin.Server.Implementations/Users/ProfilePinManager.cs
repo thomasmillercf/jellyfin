@@ -57,6 +57,16 @@ public class ProfilePinManager : IProfilePinManager
         => pin is { Length: >= 4 and <= 6 } && pin.All(char.IsAsciiDigit);
 
     /// <inheritdoc />
+    public bool CanHavePin(User user)
+    {
+        ArgumentNullException.ThrowIfNull(user);
+
+        // Other authentication providers, such as LDAP, keep the password elsewhere
+        return !string.Equals(user.AuthenticationProviderId, typeof(DefaultAuthenticationProvider).FullName, StringComparison.Ordinal)
+            || !string.IsNullOrEmpty(user.Password);
+    }
+
+    /// <inheritdoc />
     public async Task SetPinAsync(User user, string? pin)
     {
         ArgumentNullException.ThrowIfNull(user);

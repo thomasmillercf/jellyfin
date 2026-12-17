@@ -28,6 +28,13 @@ public interface IProfilePinManager
     bool IsValidPin(string? pin);
 
     /// <summary>
+    /// Checks whether a user can be given a PIN. A user who signs in without a password can't.
+    /// </summary>
+    /// <param name="user">The user.</param>
+    /// <returns><c>true</c> if the user can have a PIN.</returns>
+    bool CanHavePin(User user);
+
+    /// <summary>
     /// Sets or removes the user's profile PIN.
     /// </summary>
     /// <param name="user">The user.</param>

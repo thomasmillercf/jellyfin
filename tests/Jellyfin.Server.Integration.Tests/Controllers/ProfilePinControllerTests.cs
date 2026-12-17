@@ -74,6 +74,16 @@ namespace Jellyfin.Server.Integration.Tests.Controllers
             await SignInAsync(_factory.CreateClient(), KidName, KidPassword, "43");
             await AssertStatus(HttpStatusCode.NoContent, Verify(kid, "2468"));
 
+            // A user without a password can't be given a PIN, since anyone could open the profile anyway.
+            using (var create = await admin.PostAsJsonAsync("Users/New", new CreateUserByName { Name = "pinNoPassword" }, _jsonOptions, ct))
+            {
+                var noPassword = await create.Content.ReadFromJsonAsync<UserDto>(_jsonOptions, ct);
+                await AssertStatus(HttpStatusCode.BadRequest, admin.PostAsJsonAsync($"Users/Pin?userId={noPassword!.Id}", new UpdateUserPin { NewPin = "2468" }, _jsonOptions, ct));
+            }
+
+            // An empty user id means the caller.
+            Assert.True(await HasPinAsync(kid, Guid.Empty));
+
             // An administrator can remove another user's PIN without that user's password.
             await AssertStatus(HttpStatusCode.NoContent, admin.PostAsJsonAsync($"Users/Pin?userId={kidDto.Id}", new UpdateUserPin(), _jsonOptions, ct));
             Assert.False(await HasPinAsync(kid, null));
