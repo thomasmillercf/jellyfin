@@ -15,6 +15,7 @@ Things that cost an agent time, so the next one doesn't pay again. One bullet ea
 - `server start` waits for the API. The web page answers 503 for a few more seconds.
 - Users created through the API are hidden, so the TV's picker shows "We couldn't find any accounts" until `IsHidden` is false. `seed-server` sets it.
 - A library added through the API needs a separate `/Library/Refresh` before films appear.
+- Signing in again with the same `DeviceId` revokes the token that device had before. Tests that sign one user in twice need two device ids.
 - Calls need `Authorization: MediaBrowser Token="…"`.
 - The emulator doesn't discover the server on its own. Type the address.
 - `tv key 5` sends key code 5, which is Call. For digits use `tv key KEYCODE_5`.
