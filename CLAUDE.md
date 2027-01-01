@@ -24,6 +24,7 @@ Scripts are in `server/agents/scripts`. Run `source env.sh` first if you call `d
 | Create test films and profiles (empty `data` only) | `media`, then `seed-server` |
 | TV app | `tv build`, `tv start`, `tv install`, `tv open` |
 | Drive the TV like a remote | `tv key DPAD_DOWN DPAD_CENTER`, `tv text 1234`, `tv shot /path/x.png` |
+| Our TV app against official releases | `tv-update check` (runs daily on the Alienware), `tv-update status`, `tv-update install` only with the owner's go-ahead |
 | App checks | `./gradlew testDebugUnitTest detekt lintDebug` |
 | Server tests | `dotnet test Jellyfin.slnx` (about 4 minutes), or one project under `tests/` |
 

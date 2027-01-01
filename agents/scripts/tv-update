@@ -1,0 +1,119 @@
+#!/usr/bin/env bash
+set -euo pipefail
+source "$(dirname "$(readlink -f "$0")")/env.sh"
+
+state=${XDG_STATE_HOME:-$HOME/.local/state}/jellyfin-tv-update
+config=${XDG_CONFIG_HOME:-$HOME/.config}/jellyfin/tv-update.env
+repo=$JELLYFIN_HOME/androidtv
+tree=$JELLYFIN_HOME/wt/tv-update
+home=origin/home/shield
+app=org.jellyfin.androidtv.themes
+mkdir -p "$state"
+[[ -f $config ]] && source "$config"
+
+report() {
+  echo "$1"
+  echo "$1" > "$state/result"
+}
+
+stable() { grep -E '^v[0-9]+(\.[0-9]+)+$' | sort -V | tail -n 1; }
+
+check() {
+  git -C "$repo" fetch -q --prune origin
+  git -C "$repo" fetch -q upstream 'refs/tags/v*:refs/tags/v*'
+  local tag current key start pr log=$state/build.log
+  tag=$(gh api repos/jellyfin/jellyfin-androidtv/releases/latest --jq .tag_name)
+  [[ $tag =~ ^v[0-9]+(\.[0-9]+)+$ ]] || { echo "unexpected release name: $tag" >&2; return 1; }
+  current=$(git -C "$repo" tag --merged "$home" | stable)
+  if [[ $(printf '%s\n' "$tag" "$current" | stable) == "$current" ]]; then
+    report "up to date with $current"
+    return
+  fi
+
+  key="$tag $(git -C "$repo" rev-parse "$home")"
+  if [[ $(cat "$state/ready" 2>/dev/null) == "$key" ]]; then
+    echo "$tag is built and waiting"
+    return
+  fi
+
+  start=$home
+  git -C "$repo" rev-parse -q --verify "origin/update/$tag" > /dev/null && start=origin/update/$tag
+  [[ -d $tree ]] || git -C "$repo" worktree add -q --detach "$tree" "$start"
+  cd "$tree"
+  git reset -q --hard
+  git checkout -q --detach "$start"
+  for ref in "$home" "$tag"; do
+    if ! git merge -q --no-edit "$ref"; then
+      local files
+      files=$(git diff --name-only --diff-filter=U | xargs -r -n 1 basename | paste -sd ' ')
+      [[ -n $files ]] || return 1
+      git merge --abort
+      report "$tag needs help: it clashes with our changes in: $files. Nothing was changed."
+      return
+    fi
+  done
+
+  if ! nice ./gradlew --no-daemon assembleDebug testDebugUnitTest detekt lintDebug > "$log" 2>&1; then
+    report "$tag needs help: our version did not pass its build or tests, see $log"
+    return
+  fi
+  local out=app/build/outputs/apk/debug
+  [[ $(jq -r .applicationId $out/output-metadata.json) == "$app" ]] || { echo "wrong app id" >&2; return 1; }
+  cp "$out/$(jq -r '.elements[0].outputFile' $out/output-metadata.json)" "$state/$tag.apk"
+
+  git push -q origin "HEAD:refs/heads/update/$tag"
+  pr=$(gh pr list -R thomasmillercf/jellyfin-androidtv --head "update/$tag" --json url --jq '.[0].url // ""')
+  if [[ -z $pr ]]; then
+    pr=$(gh pr create -R thomasmillercf/jellyfin-androidtv --base home/shield --head "update/$tag" \
+      --assignee @me --title "Update our TV app to $tag" --body "<!-- claude-projects-attribution: {\"github_login\":\"thomasmillercf\"} -->
+_Requested by **Fusion** · [project thread](https://claude.ai/code/project/chan_018dRxaz8L672KR58GnswCV7?thread=cmsg_018dRxaz8L672KR58GnswCV7KeYi8eNKG7NRBAMTrqvt5u)_
+
+For this fork only. Not for upstream.
+
+Brings the official $tag release into our version, keeping the profile lock, themes and logo. Opened by \`tv-update\`.
+
+The build, unit tests, detekt and lint pass. Not yet seen on a TV.")
+  fi
+  echo "$key" > "$state/ready"
+  echo "$tag" > "$state/latest"
+  report "$tag is built, tested and ready to install: $pr"
+}
+
+install() {
+  local tag serial=${TV_SERIAL:?set TV_SERIAL in $config} focus
+  tag=$(cat "$state/latest" 2>/dev/null) || { echo "no update is waiting" >&2; exit 1; }
+  adb connect "$serial" > /dev/null
+  focus=$(adb -s "$serial" shell dumpsys activity activities | grep -m 1 topResumedActivity || true)
+  if [[ $focus == *org.jellyfin* && ${1:-} != --now ]]; then
+    echo "someone is using Jellyfin on the TV, add --now to install anyway" >&2
+    exit 1
+  fi
+  adb -s "$serial" install -r "$state/$tag.apk"
+  echo "$tag" > "$state/installed"
+}
+
+case "${1:-}" in
+  check)
+    exec 9> "$state/lock"
+    flock -n 9 || { echo "already running"; exit 0; }
+    echo "== $(date '+%F %T')"
+    # In a condition, bash would ignore errors inside check, so it runs in its own shell.
+    set +e
+    (set -e; check)
+    result=$?
+    set -e
+    if ((result == 0)); then
+      rm -f "$state/failures"
+      exit 0
+    fi
+    failures=$(($(cat "$state/failures" 2>/dev/null || echo 0) + 1))
+    echo "$failures" > "$state/failures"
+    exit 1 ;;
+  install) install "${2:-}" ;;
+  status)
+    echo "last result: $(cat "$state/result" 2>/dev/null || echo none)"
+    echo "failed checks in a row: $(cat "$state/failures" 2>/dev/null || echo 0)"
+    echo "waiting: $(cat "$state/latest" 2>/dev/null || echo none)"
+    echo "installed: $(cat "$state/installed" 2>/dev/null || echo unknown)" ;;
+  *) echo "usage: $0 check|install [--now]|status" >&2; exit 2 ;;
+esac

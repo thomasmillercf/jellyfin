@@ -23,6 +23,15 @@ Things that cost an agent time, so the next one doesn't pay again. One bullet ea
 - `InteractionTrackerViewModel` is one shared instance, but its `viewModelScope` ends with the first activity. Anything started in that scope stops working after a profile switch.
 - The debug app has its own id (`org.jellyfin.androidtv.debug`), so it installs beside the store version without touching it.
 
+## Updating our TV app
+
+- `home/shield` is the build on the Shield: the profile lock, themes and logo on top of an official release. Merge a feature branch into it to ship it there.
+- On the Alienware, cron runs `tv-update check` once a day. For a new stable release it merges the tag, builds, tests, pushes `update/<tag>` and opens a pull request into `home/shield`. It never installs.
+- Cron runs a copy in `~/.local/lib/jellyfin-tv-update`. After changing `tv-update` or `env.sh`, copy both there.
+- On a clash it stops. Merge the tag by hand on a branch called `update/<tag>`, push it, and the next check builds from that.
+- `tv-update status` gives the last result. The built app and logs are in `~/.local/state/jellyfin-tv-update`, and the TV's address is in `~/.config/jellyfin/tv-update.env`.
+- Until the owner merges an update into `home/shield`, the next release starts from the older version and can hit the same clash again.
+
 ## Going upstream
 
 - Two PIN pull requests were closed: [#5352](https://github.com/jellyfin/jellyfin-androidtv/pull/5352) for being AI-written, and [#5518](https://github.com/jellyfin/jellyfin-androidtv/pull/5518). On the second, a maintainer said there were no plans for it in the app and that PINs would have to be configurable on the server.
