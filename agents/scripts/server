@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+set -euo pipefail
+source "$(dirname "$(readlink -f "$0")")/env.sh"
+root=$JELLYFIN_HOME
+unit=jellyfin-dev
+
+case "${1:-}" in
+  build) dotnet build "${2:-$root/server}/Jellyfin.Server" ;;
+  web) cd "$root/web" && npm ci --no-audit --no-fund && npm run build:production ;;
+  start)
+    systemd-run --user --quiet --collect --unit "$unit" \
+      --setenv=DOTNET_ROOT="$DOTNET_ROOT" \
+      "$DOTNET_ROOT/dotnet" "$root/server/Jellyfin.Server/bin/Debug/net10.0/jellyfin.dll" \
+      --datadir "$root/data/data" --configdir "$root/data/config" \
+      --cachedir "$root/data/cache" --logdir "$root/data/log" \
+      --webdir "$root/web/dist" --ffmpeg "$(command -v ffmpeg)"
+    for _ in $(seq 90); do
+      curl -fs -m 2 localhost:8096/System/Info/Public && echo && exit 0
+      sleep 1
+    done
+    echo "server did not answer; see: $0 logs" >&2
+    exit 1 ;;
+  stop) systemctl --user stop "$unit" ;;
+  status) systemctl --user status "$unit" --no-pager | head -8 ;;
+  logs) journalctl --user -u "$unit" --no-pager -n "${2:-60}" ;;
+  *) echo "usage: $0 build [dir]|web|start|stop|status|logs [lines]" >&2; exit 2 ;;
+esac

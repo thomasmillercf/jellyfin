@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+set -euo pipefail
+source "$(dirname "$(readlink -f "$0")")/env.sh"
+root=$JELLYFIN_HOME
+slot=${TV_SLOT:-0}
+port=$((5554 + slot * 2))
+adb="adb -s ${TV_SERIAL:-emulator-$port}"
+app=org.jellyfin.androidtv.debug
+avd=shield-tv-$slot
+unit=jellyfin-$avd
+
+case "${1:-}" in
+  start)
+    emulator -list-avds | grep -qx "$avd" ||
+      "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd -n "$avd" -d tv_1080p \
+        -k "system-images;android-36;android-tv;x86_64" <<< no > /dev/null
+    systemd-run --user --quiet --collect --unit "$unit" --setenv=ANDROID_HOME="$ANDROID_HOME" \
+      "$ANDROID_HOME/emulator/emulator" -avd "$avd" -port "$port" \
+      -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 3072
+    timeout 120 $adb wait-for-device
+    for _ in $(seq 90); do
+      [[ $($adb shell getprop sys.boot_completed | tr -d '\r') == 1 ]] && exit 0
+      sleep 2
+    done
+    echo "emulator did not finish booting" >&2
+    exit 1 ;;
+  stop) systemctl --user stop "$unit" ;;
+  build) cd "${2:-$root/androidtv}" && ./gradlew assembleDebug ;;
+  install) $adb install -r "${2:-$root/androidtv}"/app/build/outputs/apk/debug/*-debug.apk ;;
+  open) $adb shell am start -n "$app/org.jellyfin.androidtv.ui.startup.StartupActivity" ;;
+  reset) $adb shell pm clear "$app" ;;
+  key) shift; for key in "$@"; do $adb shell input keyevent "$key"; sleep 1; done ;;
+  text) $adb shell input text "$2" ;;
+  shot) $adb exec-out screencap -p > "$2" ;;
+  logs) $adb logcat -d --pid="$($adb shell pidof "$app")" | tail -n "${2:-80}" ;;
+  *) echo "usage: $0 start|stop|build [dir]|install [dir]|open|reset|key KEY...|text STR|shot FILE|logs [lines]" >&2; exit 2 ;;
+esac
